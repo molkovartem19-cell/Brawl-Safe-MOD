@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Brawl Safe MOD 1.1</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#10172b;color:white;font-family:Arial,sans-serif}
+header{background:#202f55;text-align:center;padding:15px;border-bottom:3px solid #ffca3a}
+h1{margin:5px;font-size:25px}
+#wallet{display:flex;justify-content:center;flex-wrap:wrap;gap:12px;margin:12px 0;font-weight:bold}
+#nick{font-weight:bold;margin:8px}
+.rainbow{font-weight:900;background:linear-gradient(90deg,red,orange,yellow,lime,cyan,blue,violet);background-clip:text;-webkit-background-clip:text;color:transparent}
+nav{display:flex;overflow-x:auto;gap:7px;padding:10px;background:#18213a}
+button{border:0;border-radius:9px;padding:11px 14px;background:#ffca3a;color:#202020;font-weight:bold;cursor:pointer}
+nav button{white-space:nowrap;background:#34466f;color:white}
+main{max-width:900px;margin:auto;padding:14px}
+.panel{background:#202f55;padding:15px;border-radius:14px;margin-bottom:13px}
+h2{color:#ffda64}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px}
+.card{background:#30436f;padding:12px;border-radius:12px;text-align:center}
+.emoji{font-size:38px;margin:5px}
+.muted{color:#c0cbe5;font-size:13px}
+.progress{height:12px;background:#10172b;border-radius:20px;overflow:hidden;margin:9px 0}
+.progress div{height:100%;background:#ffca3a}
+input{padding:10px;border-radius:8px;border:0;max-width:100%}
+footer{text-align:center;color:#9eacd0;padding:20px}
+</style>
+</head>
+<body>
+<header>
+<h1>⭐ Brawl Safe MOD 1.1</h1>
+<div id="wallet"></div>
+<div id="nick"></div>
+</header>
+<nav id="nav"></nav>
+<main id="app"></main>
+<footer>Fan-made mini-game · Brawl Safe MOD 1.1</footer>
+<script>
+const DEFAULT={
+coins:500,gems:500,power:300,trophies:0,level:1,xp:0,
+owned:["Искра"],skins:[],crates:3,passPurchased:false,
+passLevel:1,claimedFree:[],claimedPremium:[],
+nickname:"Игрок",wins:0,battles:0
+};
+let s;
+try{s={...DEFAULT,...JSON.parse(localStorage.getItem("brawlSafe11")||"{}")}}
+catch(e){s={...DEFAULT}}
+
+const fighters=[
+["Искра","⚡","Стартовый"],["Шторм","🌪️","Редкий"],
+["Пламя","🔥","Редкий"],["Тень","🌑","Сверхредкий"],
+["Ледышка","❄️","Сверхредкий"],["Ракета","🚀","Эпический"],
+["Дракон","🐉","Эпический"],["Фантом","👻","Мифический"],
+["Кибер","🤖","Мифический"],["Король","👑","Легендарный"],
+["Лиса","🦊","Редкий"],["Молния","🌩️","Сверхредкий"],
+["Гром","⛈️","Эпический"],["Вулкан","🌋","Мифический"],
+["Кристалл","💎","Легендарный"],["Пират","🏴‍☠️","Редкий"],
+["Робот","🦾","Сверхредкий"],["Маг","🧙","Эпический"],
+["Призрак","💀","Мифический"],["Самурай","⚔️","Легендарный"],
+["Медведь","🐻","Редкий"],["Акула","🦈","Сверхредкий"],
+["Ниндзя","🥷","Эпический"],["Голем","🗿","Мифический"],
+["Феникс","🦅","Легендарный"],["Космос","🌌","Легендарный"]
+];
+
+const skinOffers=[
+{name:"Искра: Неон",price:100},
+{name:"Шторм: Ледяной",price:150},
+{name:"Пламя: Золотой",price:200},
+{name:"Тень: Призрачный",price:250}
+];
+const navItems=["Главная","Бойцы","Бой","Магазин","Ящики","Пропуск","Награды","Коллекция","Профиль"];
+let page="Главная";
+
+function save(){
+localStorage.setItem("brawlSafe11",JSON.stringify(s));
+renderWallet();
+}
+function esc(x){
+return String(x).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function renderWallet(){
+document.getElementById("wallet").innerHTML=
+`🪙 ${s.coins}　💎 ${s.gems}　⚡ ${s.power}　🏆 ${s.trophies}`;
+document.getElementById("nick").innerHTML=s.passPurchased?
+`<span class="rainbow">${esc(s.nickname)}</span> 🌈`:esc(s.nickname);
+}
+function go(p){page=p;render()}
+function card(title,emoji,desc,action=""){
+return `<div class="card"><div class="emoji">${emoji}</div><b>${title}</b><p class="muted">${desc}</p>${action}</div>`;
+}
+function renderNav(){
+document.getElementById("nav").innerHTML=navItems.map(p=>
+`<button onclick="go('${p}')">${p}</button>`).join("");
+}
+function rand(a,b){return Math.floor(Math.random()*(b-a+1))+a}
+
+function home(a){
+a.innerHTML=`
+<div class="panel"><h2>⭐ Добро пожаловать!</h2>
+<p>🏆 Трофеи: ${s.trophies}</p>
+<p>🥊 Открыто бойцов: ${s.owned.length}/${fighters.length}</p>
+<p>🥇 Победы: ${s.wins}</p>
+<button onclick="go('Бой')">⚔️ Начать бой</button></div>
+<div class="panel"><h2>📊 Уровень игрока</h2>
+<p>Уровень ${s.level} · Опыт ${s.xp}/100</p>
+<div class="progress"><div style="width:${s.xp}%"></div></div></div>
+<div class="panel"><h2>🎟️ Premium Pass</h2>
+<p>${s.passPurchased?"Уже куплен 🌈":"Цена: 350 кристаллов"}</p>
+<button onclick="go('Пропуск')">Открыть пропуск</button></div>`;
+}
+function showFighters(a){
+a.innerHTML=`<div class="panel"><h2>🥊 Бойцы</h2><div class="grid">${
+fighters.map(f=>card(f[0],f[1],f[2],s.owned.includes(f[0])?
+"<span>✅ Открыт</span>":"<span>🔒 Закрыт</span>")).join("")
+}</div></div>`;
+}
+function battle(a){
+const chosen=s.selected||s.owned[0];
+a.innerHTML=`<div class="panel"><h2>⚔️ Бой</h2>
+<p>Твой боец: ${esc(chosen)}</p>
+<p>Ник над бойцом: ${s.passPurchased?
+`<span class="rainbow">${esc(s.nickname)}</span> 🌈`:esc(s.nickname)}</p>
+<p>Трофеи: ${s.trophies}</p>
+<button onclick="startBattle()">Искать бой</button>
+<div id="battleResult"></div></div>`;
+}
+function startBattle(){
+const win=Math.random()<0.58;
+s.battles++;
+let message;
+if(win){
+s.wins++;s.trophies+=15;s.coins+=50;s.xp+=25;
+message="🏆 Победа! +15 трофеев, +50 монет, +25 опыта.";
+}else{
+s.trophies=Math.max(0,s.trophies-5);s.coins+=15;s.xp+=10;
+message="💥 Поражение! -5 трофеев, +15 монет, +10 опыта.";
+}
+while(s.xp>=100){s.xp-=100;s.level++;s.gems+=10}
+save();
+document.getElementById("battleResult").innerHTML=
+`<div class="panel"><h3>${message}</h3>
+<p>Ник: ${s.passPurchased?`<span class="rainbow">${esc(s.nickname)}</span> 🌈`:esc(s.nickname)}</p>
+<button onclick="render()">Ещё раз</button></div>`;
+}
+function shop(a){
+a.innerHTML=`<div class="panel"><h2>🛒 Магазин</h2>
+<h3>Бойцы</h3><div class="grid">${
+fighters.filter(f=>!s.owned.includes(f[0])).slice(0,6).map(f=>
+card(f[0],f[1],f[2],`<button onclick="buyFighter('${f[0]}')">250 🪙</button>`)).join("")
+}</div><h3>Скины</h3><div class="grid">${
+skinOffers.map(x=>card(x.name,"🎨","Красивый скин",
+`<button onclick="buySkin('${x.name}')">${x.price} 💎</button>`)).join("")
+}</div><h3>Ящики</h3><button onclick="buyCrate()">Купить ящик за 100 💎</button></div>`;
+}
+function buyFighter(name){
+if(s.owned.includes(name)||s.coins<250){alert("Недостаточно монет или боец уже открыт");return}
+s.coins-=250;s.owned.push(name);save();render();
+}
+function buySkin(name){
+const x=skinOffers.find(v=>v.name===name);
+if(!x||s.skins.includes(name)||s.gems<x.price){alert("Недостаточно кристаллов или скин уже есть");return}
+s.gems-=x.price;s.skins.push(name);save();render();
+}
+function buyCrate(){
+if(s.gems<100){alert("Не хватает кристаллов");return}
+s.gems-=100;s.crates++;save();render();
+}
+function crates(a){
+a.innerHTML=`<div class="panel"><h2>📦 Ящики</h2>
+<p>Количество: ${s.crates}</p>
+<button onclick="openCrate()">Открыть ящик</button>
+<div id="crateResult"></div></div>`;
+}
+function openCrate(){
+if(s.crates<=0){alert("Нет ящиков!");return}
+s.crates--;
+let r=Math.random(),reward="";
+if(r<.35){let n=rand(30,120);s.coins+=n;reward=n+" монет 🪙"}
+else if(r<.55){let n=rand(10,35);s.power+=n;reward=n+" очков силы ⚡"}
+else if(r<.75){let n=rand(5,20);s.gems+=n;reward=n+" кристаллов 💎"}
+else if(r<.9){
+let locked=fighters.filter(f=>!s.owned.includes(f[0]));
+if(locked.length){let f=locked[rand(0,locked.length-1)];s.owned.push(f[0]);reward="Новый боец: "+f[0]+" "+f[1]}
+else{s.coins+=100;reward="100 монет"}
+}else{
+let locked=skinOffers.filter(x=>!s.skins.includes(x.name));
+if(locked.length){let x=locked[rand(0,locked.length-1)];s.skins.push(x.name);reward="Новый скин: "+x.name}
+else{s.coins+=100;reward="100 монет"}
+}
+save();render();
+document.getElementById("crateResult").innerHTML=`<div class="panel"><h3>🎉 Ты получил:</h3>${reward}</div>`;
+}
+function pass(a){
+a.innerHTML=`<div class="panel"><h2>🎟️ Brawl Safe Pass</h2>
+<p>Уровень пропуска: ${s.passLevel}</p>
+<p>Бесплатная награда доступна всем.</p>
+<button onclick="claimFree()">Получить бесплатную награду</button>
+<hr><h3>🌈 Premium Pass</h3><p>Цена: 350 💎</p>
+<p>${s.passPurchased?"✅ Куплен":"Дополнительные награды и радужный ник"}</p>
+${s.passPurchased?`<button onclick="claimPremium()">Получить Premium-награду</button>`:
+`<button onclick="buyPremium()">Купить Premium Pass</button>`}</div>`;
+}
+function buyPremium(){
+if(s.passPurchased){alert("Уже куплен");return}
+if(s.gems<350){alert("Не хватает кристаллов");return}
+s.gems-=350;s.passPurchased=true;save();render();
+alert("Premium Pass куплен! Ник стал радужным 🌈");
+}
+function claimFree(){
+if(s.claimedFree.includes(s.passLevel)){alert("Уже получено");return}
+s.claimedFree.push(s.passLevel);s.coins+=100;s.gems+=5;save();render();
+}
+function claimPremium(){
+if(!s.passPurchased||s.claimedPremium.includes(s.passLevel)){alert("Награда недоступна");return}
+s.claimedPremium.push(s.passLevel);s.coins+=200;s.gems+=25;save();render();
+}
+function rewards(a){
+a.innerHTML=`<div class="panel"><h2>🎁 Награды</h2>
+<p>Победы: ${s.wins} · Бои: ${s.battles}</p>
+<p>Уровень: ${s.level}</p>
+<button onclick="dailyReward()">Забрать ежедневную награду</button></div>`;
+}
+function dailyReward(){
+let today=new Date().toDateString();
+if(s.lastDaily===today){alert("Сегодня награда уже получена");return}
+s.lastDaily=today;s.coins+=100;s.gems+=10;save();render();
+alert("Получено 100 монет и 10 кристаллов!");
+}
+function collection(a){
+a.innerHTML=`<div class="panel"><h2>📚 Коллекция</h2>
+<h3>Мои бойцы</h3><div class="grid">${
+fighters.filter(f=>s.owned.includes(f[0])).map(f=>
+card(f[0],f[1],f[2],`<button onclick="selectFighter('${f[0]}')">Выбрать</button>`)).join("")
+}</div><h3>🎨 Полученные скины</h3>
+<p class="muted">Здесь можно только просматривать полученные скины.</p>
+<div class="grid">${s.skins.length?s.skins.map(x=>card(x,"🎨","Получен")).join(""):"<p>Пока скинов нет.</p>"}</div>
+</div>`;
+}
+function selectFighter(name){s.selected=name;save();alert("Выбран боец: "+name)}
+function profile(a){
+a.innerHTML=`<div class="panel"><h2>👤 Профиль</h2>
+<p>Ник: ${s.passPurchased?`<span class="rainbow">${esc(s.nickname)}</span> 🌈`:esc(s.nickname)}</p>
+<p>🏆 Трофеи: ${s.trophies}</p><p>🥇 Победы: ${s.wins}</p>
+<p>⚔️ Бои: ${s.battles}</p><p>Уровень: ${s.level}</p>
+<h3>Изменить ник</h3>
+<input id="newNick" maxlength="16" placeholder="Новый ник">
+<button onclick="changeNick()">Сохранить</button></div>`;
+}
+function changeNick(){
+let v=document.getElementById("newNick").value.trim();
+if(!v){alert("Введи ник");return}
+s.nickname=v;save();render();
+}
+function render(){
+renderNav();renderWallet();
+const a=document.getElementById("app");
+if(page==="Главная")home(a);
+else if(page==="Бойцы")showFighters(a);
+else if(page==="Бой")battle(a);
+else if(page==="Магазин")shop(a);
+else if(page==="Ящики")crates(a);
+else if(page==="Пропуск")pass(a);
+else if(page==="Награды")rewards(a);
+else if(page==="Коллекция")collection(a);
+else if(page==="Профиль")profile(a);
+}
+render();
+</script>
+</body>
+</html>
